@@ -8,4 +8,4 @@ COPY . .
 ENV UKURI_LITE=1 UKURI_DB=/data/ukuri.db
 RUN mkdir -p /data
 EXPOSE 8000
-CMD ["gunicorn", "-b", "0.0.0.0:8000", "-w", "2", "app:app"]
+CMD ["gunicorn", "-b", "0.0.0.0:8000", "-w", "2", "--timeout", "180", "app:app"]
