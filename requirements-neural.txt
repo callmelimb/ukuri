@@ -1,0 +1,7 @@
+# Optional: real semantic retrieval + NLI. Roughly 2 GB with torch.
+-r requirements.txt
+torch
+transformers>=4.45,<5
+accelerate>=0.26,<2
+sentence-transformers
+spacy>=3.8.7,<4

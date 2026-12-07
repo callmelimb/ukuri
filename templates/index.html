@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ukuri: check a claim before you share it</title>
+<style>
+  :root {
+    --bg: #eef1f5; --panel: #ffffff; --ink: #15202b; --muted: #5b6876; --line: #d3dae3;
+    --brand: #27358a;
+    --ok: #1d7a4b; --bad: #b3261e; --maybe: #8a6a00;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 2.6rem; margin: 0; letter-spacing: -0.02em; color: var(--brand); }
+  .tag { margin: 4px 0 28px; color: var(--muted); max-width: 52ch; }
+  textarea { width: 100%; min-height: 150px; padding: 14px; border: 1px solid var(--line);
+             border-radius: 6px; font: inherit; background: var(--panel); resize: vertical; }
+  textarea:focus, button:focus-visible, a:focus-visible { outline: 3px solid #9aa6e8; outline-offset: 1px; }
+  .bar { display: flex; gap: 14px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  button { background: var(--brand); color: #fff; border: 0; padding: 10px 20px;
+           border-radius: 6px; font: inherit; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: wait; }
+  .note { color: var(--muted); font-size: .9rem; }
+  #msg { margin-top: 18px; color: var(--bad); }
+  .claim { background: var(--panel); border: 1px solid var(--line); border-left-width: 6px;
+           border-radius: 4px; padding: 16px 18px; margin-top: 16px; }
+  .claim.verified { border-left-color: var(--ok); }
+  .claim.false { border-left-color: var(--bad); }
+  .claim.misleading, .claim.unverified { border-left-color: var(--maybe); }
+  .claim q { display: block; font-size: 1.08rem; quotes: none; }
+  .verdict { margin-top: 8px; font-weight: 700; }
+  .verified .verdict { color: var(--ok); } .false .verdict { color: var(--bad); }
+  .misleading .verdict, .unverified .verdict { color: var(--maybe); }
+  .meter { height: 5px; background: #e5e9ef; border-radius: 3px; margin: 6px 0 0; max-width: 220px; }
+  .meter i { display: block; height: 100%; border-radius: 3px; background: currentColor; }
+  details { margin-top: 12px; font-size: .93rem; }
+  summary { cursor: pointer; color: var(--brand); }
+  .ev { margin: 8px 0 0; padding-left: 12px; border-left: 2px solid var(--line); }
+  .ev small { color: var(--muted); display: block; }
+  .ev.supporting { border-left-color: var(--ok); }
+  .ev.contradicting { border-left-color: var(--bad); }
+  .ev.neutral { border-left-color: var(--maybe); }
+  .evidence-group { margin-top: 12px; }
+  .evidence-group strong { display: block; margin-bottom: 4px; }
+  .result-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px 14px;
+                 margin-top: 10px; color: var(--muted); font-size: .88rem; }
+  .result-meta strong { color: var(--ink); }
+  .source-citation { display: block; margin-top: 5px; }
+  .source-citation a { font-weight: 700; }
+  .context-review { border-left-color: #7b5f9e; }
+  .empty { margin-top: 24px; color: var(--muted); }
+  .news-search { margin-top: 42px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .news-search h2 { color: var(--brand); }
+  .search-row { display: flex; gap: 10px; margin-top: 12px; }
+  .search-row input { flex: 1; min-width: 0; padding: 10px; border: 1px solid var(--line);
+                      border-radius: 6px; font: inherit; }
+  .search-row input:focus { outline: 3px solid #9aa6e8; }
+  .article { margin-top: 16px; padding: 16px 18px; background: var(--panel);
+             border: 1px solid var(--line); border-radius: 4px; }
+  .article h3 { margin: 0; font-size: 1.1rem; }
+  .article-meta, .article-content { color: var(--muted); font-size: .92rem; }
+  .news-claim { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .news-claim.verified { color: var(--ok); }
+  .news-claim.false { color: var(--bad); }
+  .news-claim.misleading, .news-claim.unverified { color: var(--maybe); }
+  .news-claim > p { margin: 4px 0; color: var(--ink); }
+  .warning { margin-top: 8px; padding: 10px; background: #fff8df; border-left: 3px solid var(--maybe); }
+  footer { margin-top: 48px; color: var(--muted); font-size: .88rem; }
+  @media (prefers-reduced-motion: no-preference) { button { transition: background .15s; } button:hover { background: #1d2970; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ukuri</h1>
+  <p class="tag">Paste a post, a forwarded message or a headline. Ukuri extracts factual claims and checks local facts plus web evidence when Tavily is configured.</p>
+
+  <textarea id="text" placeholder="For example: Vaccines cause autism. Kigali is the capital of Rwanda. Mount Everest is 9,500 metres tall."></textarea>
+  <div class="bar">
+    <button id="go">Check claims</button>
+    <span class="note">Checking against {{ fact_count }} local trusted statements{% if web_search_enabled %} plus Tavily web search{% endif %}</span>
+  </div>
+  <div id="msg" role="alert"></div>
+  <div id="out"></div>
+
+  <section class="news-search">
+    <h2>Search current news</h2>
+    <p class="note">Find matching articles, extract claims, and look for independent web evidence.</p>
+    <div class="search-row">
+      <input id="newsQuery" type="search" maxlength="300" placeholder="For example: Rwanda elections">
+      <button id="newsGo">Search news</button>
+    </div>
+    <div id="newsMsg" role="alert"></div>
+    <div id="newsOut"></div>
+  </section>
+
+  <footer>
+    Engine: {{ engine }}{% if engine == "lite" %} (keyword matching; install the neural extras for full accuracy){% endif %}.
+    Search results are evidence candidates, not proof. Review the linked sources before relying on a verdict.
+  </footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const label = {
+  VERIFIED: "VERIFIED — sufficient credible supporting evidence",
+  FALSE: "FALSE — strong contradictory evidence",
+  MISLEADING: "MISLEADING — independent reviews identify missing or distorted context",
+  UNVERIFIED: "UNVERIFIED — evidence is insufficient or conflicting",
+  supported: "Supported by sources",
+  refuted: "Contradicted by sources",
+  unclear: "Not enough evidence"
+};
+
+function esc(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+function escAttr(s) { return esc(s).replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+function safeUrl(s) {
+  try {
+    const u = new URL(s);
+    return ["http:", "https:"].includes(u.protocol) ? u.href : "#";
+  } catch (e) { return "#"; }
+}
+
+function percentage(value) {
+  return typeof value === "number" ? `${Math.round(value * 100)}%` : "unavailable";
+}
+
+function evidenceMeta(e) {
+  const parts = [];
+  if (e.published_at) parts.push(`published ${esc(e.published_at)}`);
+  if (typeof e.similarity === "number") parts.push(`retrieval match ${percentage(e.similarity)}`);
+  if (typeof e.entail === "number") parts.push(`supports ${percentage(e.entail)}`);
+  if (typeof e.contradict === "number") parts.push(`contradicts ${percentage(e.contradict)}`);
+  if (typeof e.reliability === "number") parts.push(`source reliability ${percentage(e.reliability)}`);
+  return parts.join(" · ");
+}
+
+function renderFactChecks(checks) {
+  if (!checks || !checks.length) return "";
+  return `<details><summary>Published fact-check reviews (${checks.length})</summary>${checks.map(review => `
+    <div class="ev context-review">
+      <span class="source-citation">
+        <a href="${escAttr(safeUrl(review.url))}" target="_blank" rel="noopener noreferrer">${esc(review.title || "Fact-check review")}</a>
+      </span>
+      <small>${esc(review.publisher || "Publisher unavailable")} · rating: ${esc(review.rating || "unavailable")}
+      ${review.review_date ? ` · reviewed ${esc(review.review_date)}` : ""}
+      ${review.claim_date ? ` · claim date ${esc(review.claim_date)}` : ""}</small>
+      ${review.claim ? `<div>${esc(review.claim)}</div>` : ""}
+    </div>
+  `).join("")}</details>`;
+}
+
+function render(claims) {
+  if (!claims.length) {
+    $("out").innerHTML = '<p class="empty">No checkable factual claims found. Opinions and questions are skipped.</p>';
+    return;
+  }
+  $("out").innerHTML = claims.map(c => {
+    const renderEvidence = e => {
+      const source = e.homepage
+        ? `<a href="${escAttr(safeUrl(e.homepage))}" target="_blank" rel="noopener noreferrer">${esc(e.source)}</a>`
+        : esc(e.source);
+      return `<div class="ev ${escAttr(e.stance || "neutral")}">
+        ${esc(e.statement)}
+        <span class="source-citation">${source}</span>
+        <small>${esc(evidenceMeta(e))}</small>
+      </div>`;
+    };
+    const allEvidence = c.evidence || [];
+    const evidenceGroups = ["supporting", "contradicting", "neutral"].map(stance => {
+      const items = allEvidence.filter(e => (e.stance || "neutral") === stance);
+      return items.length
+        ? `<section class="evidence-group"><strong>${stance[0].toUpperCase()}${stance.slice(1)} evidence (${items.length})</strong>${items.map(renderEvidence).join("")}</section>`
+        : "";
+    }).join("");
+    const contextFindings = (c.context_findings || []).map(f =>
+      `<div class="ev context-review"><a href="${escAttr(safeUrl(f.url))}" target="_blank" rel="noopener noreferrer">${esc(f.title || f.rating)}</a>
+        <small>${esc(f.publisher)} · ${esc(f.rating)}</small></div>`
+    ).join("");
+    const sufficiency = c.evidence_sufficiency || {};
+    const confidence = typeof c.model_confidence === "number"
+      ? percentage(c.model_confidence)
+      : "unavailable";
+    const verdict = c.verification_label || c.verdict;
+    return `<section class="claim ${String(verdict).toLowerCase()}">
+      <q>${esc(c.claim)}</q>
+      <div class="verdict">${label[verdict] || "UNVERIFIED"}</div>
+      <div class="result-meta">
+        <div><strong>Evidence sufficiency</strong><br>${esc(sufficiency.status || "unknown")}</div>
+        <div><strong>Supporting sources</strong><br>${Number.isInteger(sufficiency.supporting_source_count) ? sufficiency.supporting_source_count : "0"}</div>
+        <div><strong>Contradicting sources</strong><br>${Number.isInteger(sufficiency.contradicting_source_count) ? sufficiency.contradicting_source_count : "0"}</div>
+        <div><strong>Context-review sources</strong><br>${Number.isInteger(sufficiency.context_finding_source_count) ? sufficiency.context_finding_source_count : "0"}</div>
+        <div><strong>Model confidence</strong><br>${confidence} <span class="note">(not calibrated)</span></div>
+      </div>
+      <div class="note">${esc(sufficiency.reason || "Evidence sufficiency was not assessed.")}</div>
+      <details><summary>Evidence (${allEvidence.length})</summary>${evidenceGroups || '<div class="ev">No matching local facts or web evidence found.</div>'}</details>
+      ${contextFindings ? `<details><summary>Context findings (${(c.context_findings || []).length})</summary>${contextFindings}</details>` : ""}
+      ${renderFactChecks(c.fact_checks)}
+    </section>`;
+  }).join("");
+}
+
+$("go").onclick = async () => {
+  $("msg").textContent = "";
+  $("go").disabled = true; $("go").textContent = "Checking…";
+  try {
+    const r = await fetch("/api/check", { method: "POST", headers: {"Content-Type": "application/json"},
+                                           body: JSON.stringify({ text: $("text").value }) });
+    const data = await r.json();
+    if (!r.ok) { $("msg").textContent = data.error; $("out").innerHTML = ""; }
+    else {
+      $("msg").textContent = (data.warnings || []).join(" ");
+      render(data.claims);
+    }
+  } catch (e) {
+    $("msg").textContent = "Could not reach the server. Try again.";
+  }
+  $("go").disabled = false; $("go").textContent = "Check claims";
+};
+
+function renderNews(data) {
+  const warnings = data.warnings.map(w => `<div class="warning">${esc(w)}</div>`).join("");
+  if (!data.articles.length) {
+    $("newsOut").innerHTML = warnings + '<p class="empty">No matching articles were found.</p>';
+    return;
+  }
+  $("newsOut").innerHTML = warnings + data.articles.map(a => {
+    const claims = a.claims.map(c => {
+      const verdict = c.verification_label || c.verdict;
+      const state = label[verdict] || "UNVERIFIED";
+      const statusNote = c.verification_status === "not_configured"
+        ? "Primary web evidence search not configured."
+        : c.verification_status === "error" ? "Primary web evidence search unavailable." : "";
+      const evidenceGroups = ["supporting", "contradicting", "neutral"].map(stance => {
+        const items = (c.evidence || []).filter(e => (e.stance || "neutral") === stance);
+        return items.length
+          ? `<section class="evidence-group"><strong>${stance[0].toUpperCase()}${stance.slice(1)} evidence (${items.length})</strong>${items.map(e =>
+              `<div class="ev ${escAttr(stance)}">
+                <span class="source-citation"><a href="${escAttr(safeUrl(e.url))}" target="_blank" rel="noopener noreferrer">${esc(e.title)}</a></span>
+                <small>${esc(e.source)} · ${esc(evidenceMeta(e))}</small>
+                ${esc(e.content)}
+              </div>`).join("")}</section>`
+          : "";
+      }).join("");
+      const contextFindings = (c.context_findings || []).map(f =>
+        `<div class="ev context-review"><a href="${escAttr(safeUrl(f.url))}" target="_blank" rel="noopener noreferrer">${esc(f.title || f.rating)}</a>
+          <small>${esc(f.publisher)} · ${esc(f.rating)}</small></div>`
+      ).join("");
+      const sufficiency = c.evidence_sufficiency || {};
+      const confidence = typeof c.model_confidence === "number"
+        ? percentage(c.model_confidence)
+        : "unavailable";
+      return `<div class="news-claim ${String(verdict).toLowerCase()}"><strong>${esc(state)}</strong>
+        <p>${esc(c.claim)}</p>
+        <div class="result-meta">
+          <div><strong>Evidence sufficiency</strong><br>${esc(sufficiency.status || "unknown")}</div>
+          <div><strong>Supporting sources</strong><br>${Number.isInteger(sufficiency.supporting_source_count) ? sufficiency.supporting_source_count : "0"}</div>
+          <div><strong>Contradicting sources</strong><br>${Number.isInteger(sufficiency.contradicting_source_count) ? sufficiency.contradicting_source_count : "0"}</div>
+          <div><strong>Model confidence</strong><br>${confidence} <span class="note">(not calibrated)</span></div>
+        </div>
+        <small>${esc(sufficiency.reason || statusNote || "Evidence sufficiency was not assessed.")}</small>
+        <details><summary>Evidence (${c.evidence.length})</summary>${evidenceGroups || '<div class="ev">No independent evidence returned for this claim.</div>'}</details>
+        ${contextFindings ? `<details><summary>Context findings (${(c.context_findings || []).length})</summary>${contextFindings}</details>` : ""}
+        ${renderFactChecks(c.fact_checks)}
+      </div>`;
+    }).join("") || '<p class="empty">No checkable claims were extracted from the available article text.</p>';
+    return `<article class="article"><h3><a href="${escAttr(safeUrl(a.url))}" target="_blank" rel="noopener noreferrer">${esc(a.title)}</a></h3>
+      <div class="article-meta">${esc(a.source)} · ${esc(a.provider)} · ${esc(a.published_at || "date unavailable")}</div>
+      <p class="article-content">${esc(a.content || "No article text or excerpt was provided by this source.")}</p>${claims}</article>`;
+  }).join("");
+}
+
+$("newsGo").onclick = async () => {
+  $("newsMsg").textContent = "";
+  $("newsOut").innerHTML = "";
+  $("newsGo").disabled = true; $("newsGo").textContent = "Searching…";
+  try {
+    const r = await fetch("/api/news/check", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ query: $("newsQuery").value })
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || "News search failed.");
+    renderNews(data);
+  } catch (e) {
+    $("newsMsg").textContent = e.message || "Could not reach the server. Try again.";
+  } finally {
+    $("newsGo").disabled = false; $("newsGo").textContent = "Search news";
+  }
+};
+</script>
+</body>
+</html>

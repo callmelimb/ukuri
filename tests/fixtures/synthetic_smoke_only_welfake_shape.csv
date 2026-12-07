@@ -1,0 +1,21 @@
+title,text,label,story_id,source_reliability,corroboration_count
+Synthetic fixture 01,Synthetic fictional article about sample topic alpha. No real-world event or source.,FAKE,synthetic-event-01,0.2,0
+Synthetic fixture 02,Synthetic fictional article about sample topic beta. No real-world event or source.,REAL,synthetic-event-02,0.8,3
+Synthetic fixture 03,Synthetic fictional article about sample topic gamma. No real-world event or source.,FAKE,synthetic-event-03,0.2,0
+Synthetic fixture 04,Synthetic fictional article about sample topic delta. No real-world event or source.,REAL,synthetic-event-04,0.8,3
+Synthetic fixture 05,Synthetic fictional article about sample topic epsilon. No real-world event or source.,FAKE,synthetic-event-05,0.2,0
+Synthetic fixture 06,Synthetic fictional article about sample topic zeta. No real-world event or source.,REAL,synthetic-event-06,0.8,3
+Synthetic fixture 07,Synthetic fictional article about sample topic eta. No real-world event or source.,FAKE,synthetic-event-07,0.2,0
+Synthetic fixture 08,Synthetic fictional article about sample topic theta. No real-world event or source.,REAL,synthetic-event-08,0.8,3
+Synthetic fixture 09,Synthetic fictional article about sample topic iota. No real-world event or source.,FAKE,synthetic-event-09,0.2,0
+Synthetic fixture 10,Synthetic fictional article about sample topic kappa. No real-world event or source.,REAL,synthetic-event-10,0.8,3
+Synthetic fixture 11,Synthetic fictional article about sample topic lambda. No real-world event or source.,FAKE,synthetic-event-11,0.2,0
+Synthetic fixture 12,Synthetic fictional article about sample topic mu. No real-world event or source.,REAL,synthetic-event-12,0.8,3
+Synthetic fixture 13,Synthetic fictional article about sample topic nu. No real-world event or source.,FAKE,synthetic-event-13,0.2,0
+Synthetic fixture 14,Synthetic fictional article about sample topic xi. No real-world event or source.,REAL,synthetic-event-14,0.8,3
+Synthetic fixture 15,Synthetic fictional article about sample topic omicron. No real-world event or source.,FAKE,synthetic-event-15,0.2,0
+Synthetic fixture 16,Synthetic fictional article about sample topic pi. No real-world event or source.,REAL,synthetic-event-16,0.8,3
+Synthetic fixture 17,Synthetic fictional article about sample topic rho. No real-world event or source.,FAKE,synthetic-event-17,0.2,0
+Synthetic fixture 18,Synthetic fictional article about sample topic sigma. No real-world event or source.,REAL,synthetic-event-18,0.8,3
+Synthetic fixture 19,Synthetic fictional article about sample topic tau. No real-world event or source.,FAKE,synthetic-event-19,0.2,0
+Synthetic fixture 20,Synthetic fictional article about sample topic upsilon. No real-world event or source.,REAL,synthetic-event-20,0.8,3

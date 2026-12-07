@@ -1,0 +1,4 @@
+flask==3.1.*
+streamlit>=1.35,<2
+python-dotenv>=1.0,<2
+gunicorn==23.*; sys_platform != "win32"
